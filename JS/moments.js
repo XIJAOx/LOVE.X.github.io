@@ -475,7 +475,6 @@ function openMomentsPage(opts){
     });
   });
 
-  if (!opts.skipAutoRole){
-    scheduleAutoRoleMoment();
-  }
+  // 修复：无论是否 skipAutoRole，重渲染后都保证自动朋友圈定时器存活
+  scheduleAutoRoleMoment();
 }
