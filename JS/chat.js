@@ -1147,9 +1147,28 @@ function openChatSettings(contact){
   document.getElementById('csSaveBack').addEventListener('click', backToChat);
 
   document.getElementById('csClear').addEventListener('click', () => {
-    chatHistories[fresh.id] = [];
-    toast('聊天记录已清空');
-    backToChat();
+    const html = `
+      <div class="cs-sub" style="text-align:center;margin-bottom:4px">
+        确定要清空与「${esc(fresh.name)}」的全部聊天记录吗？
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-cancel" id="clearCancel">取消</button>
+        <button class="btn-primary" id="clearOk" style="background:#dc2626">清空</button>
+      </div>
+    `;
+    openSheet({
+      title: '清空聊天记录',
+      html,
+      onInit: (sheet, close) => {
+        sheet.querySelector('#clearCancel').addEventListener('click', close);
+        sheet.querySelector('#clearOk').addEventListener('click', () => {
+          chatHistories[fresh.id] = [];
+          toast('聊天记录已清空');
+          close();
+          backToChat();
+        });
+      }
+    });
   });
 }
 
@@ -1255,7 +1274,6 @@ function openAvatarDisplaySettings(contact){
 /* ================= 美化设置 ================= */
 function openBeautySettings(contact){
   const fresh = findContact(contact.id) || contact;
-  const s = normalizeSettings(fresh.settings);
 
   appView.innerHTML = `
     <div class="chat-settings">
@@ -1286,8 +1304,9 @@ function openBeautySettings(contact){
   function renderPanel(tab){
     if (tab !== 'chat' && tab !== 'bubble') tab = 'chat';
 
+    const cur = normalizeSettings(fresh.settings);
     const skins = beautySkins[tab] || [];
-    const active = s.beauty && s.beauty[tab] ? s.beauty[tab].css : '';
+    const active = cur.beauty && cur.beauty[tab] ? cur.beauty[tab].css : '';
 
     const labelMap = {
       chat: '聊天界面 CSS',
