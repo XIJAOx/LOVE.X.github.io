@@ -184,3 +184,10 @@
 .theme-dark .notify-banner-text{ color:#94a3b8; }
 .theme-dark .notify-banner-time{ color:#64748b; }
 .theme-dark .notify-banner-avatar{ background:#334155; }
+
+/* 深色下危险操作按钮 */
+.theme-dark .cs-btn-danger{
+  background:#1f2937;
+  color:#f87171;
+  border-color:#7f1d1d;
+}
