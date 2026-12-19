@@ -246,6 +246,7 @@ function openConversation(contact){
   const history = getHistory(fresh.id);
   const settings = normalizeSettings(fresh.settings);
   const otherAvatar = fresh.avatar || DEFAULT_AVATAR;
+  const myAvatarSrc = settings.myAvatar || myProfile.avatar || MY_AVATAR;
   const isEnterMode = settings.sendMode === 'enter';
 
   appView.innerHTML = `
@@ -379,7 +380,7 @@ function openConversation(contact){
 
     const avatar = document.createElement('img');
     avatar.className = 'wx-avatar msg-avatar';
-    avatar.src = who === 'me' ? (myProfile.avatar || MY_AVATAR) : otherAvatar;
+    avatar.src = who === 'me' ? myAvatarSrc : otherAvatar;
     avatar.alt = '';
 
     const bubble = document.createElement('div');
@@ -797,7 +798,8 @@ function openChatSettings(contact){
   const fresh = findContact(contact.id) || contact;
   const settings = normalizeSettings(fresh.settings);
   const themAvatarSrc = fresh.avatar || DEFAULT_AVATAR;
-  const myAvatarSrc = myProfile.avatar || MY_AVATAR;
+  const contactMy = getMyProfileForContact(fresh);
+  const myAvatarSrc = contactMy.avatar;
 
   appView.innerHTML = `
     <div class="chat-settings">
@@ -835,7 +837,7 @@ function openChatSettings(contact){
             </div>
             <div class="profile-meta">
               <div class="nick-label">我方昵称</div>
-              <div class="nick-val" id="csMyName">${esc(myProfile.name)}</div>
+              <div class="nick-val" id="csMyName">${esc(contactMy.name)}</div>
             </div>
             <span class="avatar-btn-wrap">
               <span class="mod-avatar-btn">修改头像</span>
@@ -995,11 +997,13 @@ function openChatSettings(contact){
   });
 
   myNameEl.addEventListener('click', () => {
-    editNickname(myProfile.name, '我方昵称', '修改我方昵称', v => {
-      const old = myProfile.name;
-      myProfile.name = v;
-      if (!saveMyProfile()){
-        myProfile.name = old;
+    const curMy = getMyProfileForContact(fresh);
+    editNickname(curMy.name, '我方昵称', '修改我方昵称', v => {
+      fresh.settings = normalizeSettings(fresh.settings);
+      const old = fresh.settings.myName;
+      fresh.settings.myName = v;
+      if (!saveContacts()){
+        fresh.settings.myName = old;
         return false;
       }
       myNameEl.textContent = v;
@@ -1034,16 +1038,17 @@ function openChatSettings(contact){
     if (!f) return;
     try{
       const data = await fileToAvatar(f);
-      const prev = myProfile.avatar;
-      myProfile.avatar = data;
+      fresh.settings = normalizeSettings(fresh.settings);
+      const prev = fresh.settings.myAvatar || '';
+      fresh.settings.myAvatar = data;
       myAvatarImg.src = data;
 
-      if (!saveMyProfile()){
-        myProfile.avatar = prev;
-        myAvatarImg.src = prev || MY_AVATAR;
+      if (!saveContacts()){
+        fresh.settings.myAvatar = prev;
+        myAvatarImg.src = prev || myProfile.avatar || MY_AVATAR;
         toast('头像保存失败：存储空间不足');
       }else{
-        toast('我方头像已更新');
+        toast('我方头像已更新（仅当前角色）');
       }
     }catch(err){
       toast(err.message || '图片处理失败');
