@@ -61,6 +61,11 @@ function applyTheme(){
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const isDark = mode === 'dark' || (mode === 'system' && prefersDark);
   document.documentElement.classList.toggle('theme-dark', !!isDark);
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme){
+    metaTheme.setAttribute('content', isDark ? '#0b1220' : '#f2f4f8');
+  }
 }
 
 try{
@@ -110,11 +115,15 @@ function tick(){
   const mm = String(d.getMinutes()).padStart(2, '0');
   const t = `${hh}:${mm}`;
 
-  document.getElementById('lockTime').textContent = t;
-  document.getElementById('statusTime').textContent = t;
+  const lockTimeEl = document.getElementById('lockTime');
+  if (lockTimeEl) lockTimeEl.textContent = t;
+
+  const statusTimeEl = document.getElementById('statusTime');
+  if (statusTimeEl) statusTimeEl.textContent = t;
 
   const week = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()];
-  document.getElementById('lockDate').textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${week}`;
+  const lockDateEl = document.getElementById('lockDate');
+  if (lockDateEl) lockDateEl.textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${week}`;
 }
 tick();
 setInterval(tick, 1000);
@@ -314,7 +323,7 @@ function avatarHtml(c){
   return `<div class="avatar"><img src="${src}" alt=""></div>`;
 }
 
-/* ================= 我方全局资料（朋友圈等默认回退） ================= */
+/* ================= 我方全局资料 ================= */
 const MY_PROFILE_KEY = 'ciyuan_my_profile_v1';
 
 let myProfile = loadMyProfile();
@@ -598,7 +607,6 @@ function normalizeSettings(s){
   };
 }
 
-/* 每个角色独立的我方资料：没改就是默认头像/默认昵称 */
 function getMyProfileForContact(contact){
   const s = normalizeSettings(contact && contact.settings);
   return {
