@@ -83,9 +83,10 @@ function sendTestNotification(){
 
   const c = contacts[0];
   const text = '这是一条测试消息';
+  const now = Date.now();
 
   const h = getHistory(c.id);
-  h.push({ who:'them', text, time: Date.now() });
+  h.push({ who:'them', text, time: now });
 
   showNotifyBanner(c, text);
 
@@ -1300,7 +1301,6 @@ function openAvatarDisplaySettings(contact){
         saveContacts();
 
         close();
-
         openChatSettings(findContact(fresh.id) || fresh);
         toast('头像设置已保存');
       });
@@ -1378,7 +1378,6 @@ function openBubbleSettings(contact){
         saveContacts();
 
         close();
-
         openChatSettings(findContact(fresh.id) || fresh);
         toast('气泡设置已保存');
       });
