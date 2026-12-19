@@ -246,7 +246,7 @@ function openConversation(contact){
   const history = getHistory(fresh.id);
   const settings = normalizeSettings(fresh.settings);
   const otherAvatar = fresh.avatar || DEFAULT_AVATAR;
-  const myAvatarSrc = settings.myAvatar || myProfile.avatar || MY_AVATAR;
+  const myAvatarSrc = settings.myAvatar || MY_AVATAR;
   const isEnterMode = settings.sendMode === 'enter';
 
   appView.innerHTML = `
@@ -1045,7 +1045,7 @@ function openChatSettings(contact){
 
       if (!saveContacts()){
         fresh.settings.myAvatar = prev;
-        myAvatarImg.src = prev || myProfile.avatar || MY_AVATAR;
+        myAvatarImg.src = prev || MY_AVATAR;
         toast('头像保存失败：存储空间不足');
       }else{
         toast('我方头像已更新（仅当前角色）');
