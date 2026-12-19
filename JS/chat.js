@@ -85,7 +85,7 @@ function sendTestNotification(){
   const text = '这是一条测试消息';
 
   const h = getHistory(c.id);
-  h.push({ who:'them', text });
+  h.push({ who:'them', text, time: Date.now() });
 
   showNotifyBanner(c, text);
 
@@ -224,6 +224,19 @@ function renderChatList(body){
   });
 }
 
+/* ================= 聊天时间格式 ================= */
+function formatChatTime(ts){
+  const d = new Date(Number(ts) || Date.now());
+  const now = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const sameDay = d.getFullYear() === now.getFullYear()
+    && d.getMonth() === now.getMonth()
+    && d.getDate() === now.getDate();
+  if (sameDay) return `${hh}:${mm}`;
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${hh}:${mm}`;
+}
+
 /* ================= 微信风格聊天页 ================= */
 function openConversation(contact){
   clearActiveMsgTimer();
@@ -237,6 +250,7 @@ function openConversation(contact){
   appView.innerHTML = `
     <div class="wx-chat"
          style="--wx-bubble-max:${settings.bubbleSize}px;
+                --wx-bubble-radius:${settings.bubbleRadius}px;
                 --wx-bubble-font:${settings.fontSize}px;
                 --wx-av-size:${settings.avatarSize}px;
                 --wx-av-radius:${settings.avatarRadius}%;">
@@ -348,9 +362,16 @@ function openConversation(contact){
     });
   }
 
-  function appendMsg(text, who){
+  function appendMsg(text, who, time){
     const empty = messagesEl.querySelector('.wx-empty');
     if (empty) empty.remove();
+
+    if (settings.showTimestamp){
+      const timeEl = document.createElement('div');
+      timeEl.className = 'wx-time';
+      timeEl.textContent = formatChatTime(time || Date.now());
+      messagesEl.appendChild(timeEl);
+    }
 
     const row = document.createElement('div');
     row.className = 'wx-msg-row msg-row ' + (who === 'me' ? 'me mine' : 'them other');
@@ -389,7 +410,7 @@ function openConversation(contact){
   }
 
   if (history.length){
-    history.forEach(m => appendMsg(m.text, m.who));
+    history.forEach(m => appendMsg(m.text, m.who, m.time));
   } else {
     renderEmptyIfNeeded();
   }
@@ -411,8 +432,9 @@ function openConversation(contact){
       if (!messagesEl.isConnected) return;
 
       const text = getCharacterReply(fresh);
-      history.push({ who:'them', text });
-      appendMsg(text, 'them');
+      const now = Date.now();
+      history.push({ who:'them', text, time: now });
+      appendMsg(text, 'them', now);
 
       scheduleActiveMsg();
     }, delayMs);
@@ -429,8 +451,9 @@ function openConversation(contact){
     const text = inputEl.value.trim();
     if (!text) return;
 
-    history.push({ who:'me', text });
-    appendMsg(text, 'me');
+    const now = Date.now();
+    history.push({ who:'me', text, time: now });
+    appendMsg(text, 'me', now);
     inputEl.value = '';
     updateSendState();
     inputEl.focus();
@@ -443,8 +466,9 @@ function openConversation(contact){
 
     setTimeout(() => {
       const r = getCharacterReply(fresh);
-      history.push({ who:'them', text:r });
-      appendMsg(r, 'them');
+      const rt = Date.now();
+      history.push({ who:'them', text:r, time: rt });
+      appendMsg(r, 'them', rt);
       scheduleActiveMsg();
     }, delay);
   }
@@ -820,34 +844,22 @@ function openChatSettings(contact){
         </div>
 
         <div class="cs-card">
-          <div class="cs-row cs-row-column">
-            <div class="cs-row-head">
-              <div>
-                <div class="cs-label">头像大小</div>
-                <div class="cs-sub">左右滑动调整头像的显示尺寸</div>
-              </div>
-              <span class="cs-range-val" id="csAvatarSizeVal">${settings.avatarSize}px</span>
-            </div>
-            <input class="cs-range" id="csAvatarSizeRange" type="range"
-                   min="25" max="51" step="1" value="${settings.avatarSize}" />
-          </div>
-
-          <div class="cs-row cs-row-column">
-            <div class="cs-row-head">
-              <div>
-                <div class="cs-label">头像弧度</div>
-                <div class="cs-sub">左右滑动调整圆角，0 为直角，50 为圆形</div>
-              </div>
-              <span class="cs-range-val" id="csAvatarRadiusVal">${settings.avatarRadius}%</span>
-            </div>
-            <input class="cs-range" id="csAvatarRadiusRange" type="range"
-                   min="0" max="50" step="1" value="${settings.avatarRadius}" />
-          </div>
-
           <div class="cs-row" id="csAvatarDisplayEntry" style="cursor:pointer">
             <div>
               <div class="cs-label">头像设置</div>
-              <div class="cs-sub" id="csAvatarDisplaySummary">${esc(getAvatarDisplaySummary(settings.avatarDisplay))}</div>
+              <div class="cs-sub" id="csAvatarDisplaySummary">${esc(getAvatarDisplaySummary(settings.avatarDisplay))} · ${settings.avatarSize}px · ${settings.avatarRadius}%</div>
+            </div>
+            <span class="cs-entry-arrow">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 6l6 6-6 6"/>
+              </svg>
+            </span>
+          </div>
+
+          <div class="cs-row" id="csBubbleSettingsEntry" style="cursor:pointer">
+            <div>
+              <div class="cs-label">气泡设置</div>
+              <div class="cs-sub" id="csBubbleSummary">大小 ${settings.bubbleSize}px · 圆角 ${settings.bubbleRadius}px</div>
             </div>
             <span class="cs-entry-arrow">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -885,18 +897,6 @@ function openChatSettings(contact){
           <div class="cs-row cs-row-column">
             <div class="cs-row-head">
               <div>
-                <div class="cs-label">气泡大小</div>
-                <div class="cs-sub">调整气泡的最大宽度</div>
-              </div>
-              <span class="cs-range-val" id="csBubbleVal">${settings.bubbleSize}px</span>
-            </div>
-            <input class="cs-range" id="csBubbleRange" type="range"
-                   min="120" max="300" step="5" value="${settings.bubbleSize}" />
-          </div>
-
-          <div class="cs-row cs-row-column">
-            <div class="cs-row-head">
-              <div>
                 <div class="cs-label">文字大小</div>
                 <div class="cs-sub">调整聊天文字的大小</div>
               </div>
@@ -915,6 +915,17 @@ function openChatSettings(contact){
               <button type="button" data-val="button" class="${settings.sendMode === 'button' ? 'on' : ''}">发送按钮</button>
               <button type="button" data-val="enter" class="${settings.sendMode === 'enter' ? 'on' : ''}">回车键</button>
             </div>
+          </div>
+
+          <div class="cs-row">
+            <div>
+              <div class="cs-label">时间戳</div>
+              <div class="cs-sub">开启后，每条消息上方显示发送时间</div>
+            </div>
+            <label class="cs-switch">
+              <input type="checkbox" id="csTimestamp" ${settings.showTimestamp ? 'checked' : ''} />
+              <span class="cs-slider"></span>
+            </label>
           </div>
 
           <div class="cs-row">
@@ -947,14 +958,8 @@ function openChatSettings(contact){
   const themNameEl = document.getElementById('csThemName');
   const myNameEl = document.getElementById('csMyName');
 
-  const avatarSizeRange = document.getElementById('csAvatarSizeRange');
-  const avatarSizeVal = document.getElementById('csAvatarSizeVal');
-  const avatarRadiusRange = document.getElementById('csAvatarRadiusRange');
-  const avatarRadiusVal = document.getElementById('csAvatarRadiusVal');
-
   const readInput = document.getElementById('csRead');
-  const bubbleRange = document.getElementById('csBubbleRange');
-  const bubbleVal = document.getElementById('csBubbleVal');
+  const timestampInput = document.getElementById('csTimestamp');
   const fontRange = document.getElementById('csFontRange');
   const fontVal = document.getElementById('csFontVal');
   const sendModeSeg = document.getElementById('csSendMode');
@@ -1045,30 +1050,12 @@ function openChatSettings(contact){
     myFileInput.value = '';
   });
 
-  avatarSizeRange.addEventListener('input', () => {
-    fresh.settings = normalizeSettings(fresh.settings);
-    fresh.settings.avatarSize = Number(avatarSizeRange.value);
-    avatarSizeVal.textContent = fresh.settings.avatarSize + 'px';
-    syncAvatarPreview();
-  });
-
-  avatarSizeRange.addEventListener('change', () => {
-    saveContacts();
-  });
-
-  avatarRadiusRange.addEventListener('input', () => {
-    fresh.settings = normalizeSettings(fresh.settings);
-    fresh.settings.avatarRadius = Number(avatarRadiusRange.value);
-    avatarRadiusVal.textContent = fresh.settings.avatarRadius + '%';
-    syncAvatarPreview();
-  });
-
-  avatarRadiusRange.addEventListener('change', () => {
-    saveContacts();
-  });
-
   document.getElementById('csAvatarDisplayEntry').addEventListener('click', () => {
     openAvatarDisplaySettings(findContact(fresh.id) || fresh);
+  });
+
+  document.getElementById('csBubbleSettingsEntry').addEventListener('click', () => {
+    openBubbleSettings(findContact(fresh.id) || fresh);
   });
 
   document.getElementById('csRoleSettingsEntry').addEventListener('click', () => {
@@ -1077,16 +1064,6 @@ function openChatSettings(contact){
 
   document.getElementById('csBeautyEntry').addEventListener('click', () => {
     openBeautySettings(findContact(fresh.id) || fresh);
-  });
-
-  bubbleRange.addEventListener('input', () => {
-    fresh.settings = normalizeSettings(fresh.settings);
-    fresh.settings.bubbleSize = Number(bubbleRange.value);
-    bubbleVal.textContent = fresh.settings.bubbleSize + 'px';
-  });
-
-  bubbleRange.addEventListener('change', () => {
-    saveContacts();
   });
 
   fontRange.addEventListener('input', () => {
@@ -1117,6 +1094,20 @@ function openChatSettings(contact){
     sendModeSeg.querySelectorAll('button').forEach(b => {
       b.classList.toggle('on', b === btn);
     });
+  });
+
+  timestampInput.addEventListener('change', () => {
+    fresh.settings = normalizeSettings(fresh.settings);
+    const old = fresh.settings.showTimestamp;
+    fresh.settings.showTimestamp = timestampInput.checked;
+
+    if (!saveContacts()){
+      fresh.settings.showTimestamp = old;
+      timestampInput.checked = old;
+      return;
+    }
+
+    toast(timestampInput.checked ? '已开启时间戳' : '已关闭时间戳');
   });
 
   readInput.addEventListener('change', () => {
@@ -1172,7 +1163,7 @@ function openChatSettings(contact){
   });
 }
 
-/* ================= 头像显示设置 ================= */
+/* ================= 头像设置（大小/弧度/显示规则） ================= */
 function openAvatarDisplaySettings(contact){
   const fresh = findContact(contact.id) || contact;
   const s = normalizeSettings(fresh.settings);
@@ -1180,6 +1171,30 @@ function openAvatarDisplaySettings(contact){
 
   const html = `
     <div class="cs-card" style="margin-bottom:0">
+      <div class="cs-row cs-row-column">
+        <div class="cs-row-head">
+          <div>
+            <div class="cs-label">头像大小</div>
+            <div class="cs-sub">左右滑动调整头像的显示尺寸</div>
+          </div>
+          <span class="cs-range-val" id="adAvatarSizeVal">${s.avatarSize}px</span>
+        </div>
+        <input class="cs-range" id="adAvatarSizeRange" type="range"
+               min="25" max="51" step="1" value="${s.avatarSize}" />
+      </div>
+
+      <div class="cs-row cs-row-column">
+        <div class="cs-row-head">
+          <div>
+            <div class="cs-label">头像弧度</div>
+            <div class="cs-sub">左右滑动调整圆角，0 为直角，50 为圆形</div>
+          </div>
+          <span class="cs-range-val" id="adAvatarRadiusVal">${s.avatarRadius}%</span>
+        </div>
+        <input class="cs-range" id="adAvatarRadiusRange" type="range"
+               min="0" max="50" step="1" value="${s.avatarRadius}" />
+      </div>
+
       <div class="cs-row">
         <div>
           <div class="cs-label">全部隐藏</div>
@@ -1220,11 +1235,16 @@ function openAvatarDisplaySettings(contact){
     title: '头像设置',
     html,
     onInit: (sheet, close) => {
+      const sizeRange = sheet.querySelector('#adAvatarSizeRange');
+      const sizeVal = sheet.querySelector('#adAvatarSizeVal');
+      const radiusRange = sheet.querySelector('#adAvatarRadiusRange');
+      const radiusVal = sheet.querySelector('#adAvatarRadiusVal');
+
       const hideAll = sheet.querySelector('#adHideAll');
       const first = sheet.querySelector('#adFirst');
       const last = sheet.querySelector('#adLast');
 
-      function sync(){
+      function syncSwitch(){
         first.disabled = hideAll.checked;
         last.disabled = hideAll.checked;
         if (hideAll.checked){
@@ -1232,14 +1252,14 @@ function openAvatarDisplaySettings(contact){
           last.checked = false;
         }
       }
-      sync();
+      syncSwitch();
 
       hideAll.addEventListener('change', () => {
         if (hideAll.checked){
           first.checked = false;
           last.checked = false;
         }
-        sync();
+        syncSwitch();
       });
 
       first.addEventListener('change', () => {
@@ -1250,8 +1270,28 @@ function openAvatarDisplaySettings(contact){
         if (last.checked) first.checked = false;
       });
 
+      sizeRange.addEventListener('input', () => {
+        fresh.settings = normalizeSettings(fresh.settings);
+        fresh.settings.avatarSize = Number(sizeRange.value);
+        sizeVal.textContent = fresh.settings.avatarSize + 'px';
+      });
+      sizeRange.addEventListener('change', () => {
+        saveContacts();
+      });
+
+      radiusRange.addEventListener('input', () => {
+        fresh.settings = normalizeSettings(fresh.settings);
+        fresh.settings.avatarRadius = Number(radiusRange.value);
+        radiusVal.textContent = fresh.settings.avatarRadius + '%';
+      });
+      radiusRange.addEventListener('change', () => {
+        saveContacts();
+      });
+
       sheet.querySelector('#adOk').addEventListener('click', () => {
         fresh.settings = normalizeSettings(fresh.settings);
+        fresh.settings.avatarSize = Number(sizeRange.value);
+        fresh.settings.avatarRadius = Number(radiusRange.value);
         fresh.settings.avatarDisplay = {
           hideAll: hideAll.checked,
           onlyFirstAll: first.checked,
@@ -1261,11 +1301,86 @@ function openAvatarDisplaySettings(contact){
 
         close();
 
-        const sum = document.getElementById('csAvatarDisplaySummary');
-        if (sum) sum.textContent = getAvatarDisplaySummary(fresh.settings.avatarDisplay);
-
         openChatSettings(findContact(fresh.id) || fresh);
         toast('头像设置已保存');
+      });
+    }
+  });
+}
+
+/* ================= 气泡设置（大小/圆角） ================= */
+function openBubbleSettings(contact){
+  const fresh = findContact(contact.id) || contact;
+  const s = normalizeSettings(fresh.settings);
+
+  const html = `
+    <div class="cs-card" style="margin-bottom:0">
+      <div class="cs-row cs-row-column">
+        <div class="cs-row-head">
+          <div>
+            <div class="cs-label">气泡大小</div>
+            <div class="cs-sub">调整气泡的最大宽度</div>
+          </div>
+          <span class="cs-range-val" id="bsBubbleVal">${s.bubbleSize}px</span>
+        </div>
+        <input class="cs-range" id="bsBubbleRange" type="range"
+               min="120" max="300" step="5" value="${s.bubbleSize}" />
+      </div>
+
+      <div class="cs-row cs-row-column">
+        <div class="cs-row-head">
+          <div>
+            <div class="cs-label">气泡圆角</div>
+            <div class="cs-sub">左右滑动调整气泡的圆角大小</div>
+          </div>
+          <span class="cs-range-val" id="bsBubbleRadiusVal">${s.bubbleRadius}px</span>
+        </div>
+        <input class="cs-range" id="bsBubbleRadiusRange" type="range"
+               min="0" max="30" step="1" value="${s.bubbleRadius}" />
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-primary" id="bsOk">完成</button>
+    </div>
+  `;
+
+  openSheet({
+    title: '气泡设置',
+    html,
+    onInit: (sheet, close) => {
+      const sizeRange = sheet.querySelector('#bsBubbleRange');
+      const sizeVal = sheet.querySelector('#bsBubbleVal');
+      const radiusRange = sheet.querySelector('#bsBubbleRadiusRange');
+      const radiusVal = sheet.querySelector('#bsBubbleRadiusVal');
+
+      sizeRange.addEventListener('input', () => {
+        fresh.settings = normalizeSettings(fresh.settings);
+        fresh.settings.bubbleSize = Number(sizeRange.value);
+        sizeVal.textContent = fresh.settings.bubbleSize + 'px';
+      });
+      sizeRange.addEventListener('change', () => {
+        saveContacts();
+      });
+
+      radiusRange.addEventListener('input', () => {
+        fresh.settings = normalizeSettings(fresh.settings);
+        fresh.settings.bubbleRadius = Number(radiusRange.value);
+        radiusVal.textContent = fresh.settings.bubbleRadius + 'px';
+      });
+      radiusRange.addEventListener('change', () => {
+        saveContacts();
+      });
+
+      sheet.querySelector('#bsOk').addEventListener('click', () => {
+        fresh.settings = normalizeSettings(fresh.settings);
+        fresh.settings.bubbleSize = Number(sizeRange.value);
+        fresh.settings.bubbleRadius = Number(radiusRange.value);
+        saveContacts();
+
+        close();
+
+        openChatSettings(findContact(fresh.id) || fresh);
+        toast('气泡设置已保存');
       });
     }
   });
