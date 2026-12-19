@@ -499,7 +499,6 @@ function normalizeSettings(s){
     moments: b.moments || null
   };
 
-  // 每个角色单独的我方昵称/头像
   const myName = typeof s.myName === 'string' ? s.myName.trim() : '';
   const myAvatar = typeof s.myAvatar === 'string' ? s.myAvatar : '';
 
@@ -599,11 +598,12 @@ function normalizeSettings(s){
   };
 }
 
+/* 每个角色独立的我方资料：没改就是默认头像/默认昵称 */
 function getMyProfileForContact(contact){
   const s = normalizeSettings(contact && contact.settings);
   return {
-    name: s.myName || myProfile.name || '我',
-    avatar: s.myAvatar || myProfile.avatar || MY_AVATAR
+    name: s.myName || '我',
+    avatar: s.myAvatar || MY_AVATAR
   };
 }
 
