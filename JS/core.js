@@ -314,7 +314,7 @@ function avatarHtml(c){
   return `<div class="avatar"><img src="${src}" alt=""></div>`;
 }
 
-/* ================= 我方资料 ================= */
+/* ================= 我方全局资料（朋友圈等默认回退） ================= */
 const MY_PROFILE_KEY = 'ciyuan_my_profile_v1';
 
 let myProfile = loadMyProfile();
@@ -499,6 +499,10 @@ function normalizeSettings(s){
     moments: b.moments || null
   };
 
+  // 每个角色单独的我方昵称/头像
+  const myName = typeof s.myName === 'string' ? s.myName.trim() : '';
+  const myAvatar = typeof s.myAvatar === 'string' ? s.myAvatar : '';
+
   let replyMin = Number(s.replyMin);
   let replyMax = Number(s.replyMax);
 
@@ -582,6 +586,8 @@ function normalizeSettings(s){
     avatarRadius,
     avatarDisplay,
     beauty,
+    myName,
+    myAvatar,
     replyMin,
     replyMax,
     activeMin,
@@ -590,6 +596,14 @@ function normalizeSettings(s){
     momentMax,
     commentMin,
     commentMax
+  };
+}
+
+function getMyProfileForContact(contact){
+  const s = normalizeSettings(contact && contact.settings);
+  return {
+    name: s.myName || myProfile.name || '我',
+    avatar: s.myAvatar || myProfile.avatar || MY_AVATAR
   };
 }
 
