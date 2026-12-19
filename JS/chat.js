@@ -945,7 +945,7 @@ function openChatSettings(contact){
 
         <button class="cs-btn cs-btn-danger" id="csClear">清空聊天记录</button>
         <div style="height:12px"></div>
-        <button class="cs-btn cs-btn-primary" id="csSaveBack">保存并返回聊天</button>
+        <button class="cs-btn cs-btn-danger" id="csDeleteRole">删除</button>
       </div>
     </div>
   `;
@@ -1141,7 +1141,6 @@ function openChatSettings(contact){
   }
 
   document.getElementById('csBack').addEventListener('click', backToChat);
-  document.getElementById('csSaveBack').addEventListener('click', backToChat);
 
   document.getElementById('csClear').addEventListener('click', () => {
     const html = `
@@ -1163,6 +1162,51 @@ function openChatSettings(contact){
           toast('聊天记录已清空');
           close();
           backToChat();
+        });
+      }
+    });
+  });
+
+  document.getElementById('csDeleteRole').addEventListener('click', () => {
+    const html = `
+      <div class="cs-sub" style="text-align:center;margin-bottom:4px">
+        确定要删除角色「${esc(fresh.name)}」吗？删除后无法恢复。
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-cancel" id="delRoleCancel">取消</button>
+        <button class="btn-primary" id="delRoleOk" style="background:#dc2626">删除</button>
+      </div>
+    `;
+    openSheet({
+      title: '删除角色',
+      html,
+      onInit: (sheet, close) => {
+        sheet.querySelector('#delRoleCancel').addEventListener('click', close);
+        sheet.querySelector('#delRoleOk').addEventListener('click', () => {
+          const id = fresh.id;
+          const prevContacts = contacts.slice();
+          contacts = contacts.filter(c => c.id !== id);
+          if (!saveContacts()){
+            contacts = prevContacts;
+            return;
+          }
+          delete chatHistories[id];
+          if (typeof scopeCards !== 'undefined' && scopeCards){
+            delete scopeCards[id];
+          }
+          if (typeof scopeGroups !== 'undefined' && scopeGroups){
+            delete scopeGroups[id];
+          }
+          if (typeof currentCardScope !== 'undefined' && currentCardScope === id){
+            currentCardScope = 'all';
+            currentCardGroup = '全部';
+          }
+          if (typeof saveScopeCards === 'function') saveScopeCards();
+          if (typeof saveScopeGroups === 'function') saveScopeGroups();
+
+          close();
+          toast('已删除角色「' + fresh.name + '」');
+          openApp('chat');
         });
       }
     });
