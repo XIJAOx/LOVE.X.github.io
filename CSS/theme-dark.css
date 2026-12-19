@@ -151,6 +151,7 @@
 .theme-dark .wx-nav-title{ color:#f1f5f9; }
 .theme-dark .wx-nav-btn{ color:#f1f5f9; }
 .theme-dark .wx-nav-btn svg{ filter:invert(1); }
+.theme-dark .wx-time{ color:#64748b; }
 .theme-dark .wx-bubble.them{ background:#1e293b; color:#f1f5f9; }
 .theme-dark .wx-bubble.them::before{ border-right-color:#1e293b; }
 .theme-dark .wx-bubble.me{ background:#166534; color:#f0fdf4; }
@@ -185,7 +186,6 @@
 .theme-dark .notify-banner-time{ color:#64748b; }
 .theme-dark .notify-banner-avatar{ background:#334155; }
 
-/* 深色下危险操作按钮 */
 .theme-dark .cs-btn-danger{
   background:#1f2937;
   color:#f87171;
