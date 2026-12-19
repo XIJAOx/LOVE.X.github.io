@@ -463,6 +463,10 @@ function normalizeSettings(s){
   bubbleSize = Math.min(300, Math.max(120, Math.round(bubbleSize)));
   fontSize = Math.min(22, Math.max(12, Math.round(fontSize)));
 
+  let bubbleRadius = Number(s.bubbleRadius);
+  if (!Number.isFinite(bubbleRadius)) bubbleRadius = 6;
+  bubbleRadius = Math.min(30, Math.max(0, Math.round(bubbleRadius)));
+
   let avatarSize = Number(s.avatarSize);
   let avatarRadius = Number(s.avatarRadius);
 
@@ -569,8 +573,10 @@ function normalizeSettings(s){
 
   return {
     bubbleSize,
+    bubbleRadius,
     fontSize,
     readReceipt: !!s.readReceipt,
+    showTimestamp: !!s.showTimestamp,
     sendMode,
     avatarSize,
     avatarRadius,
