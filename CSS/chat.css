@@ -168,6 +168,14 @@
   -webkit-overflow-scrolling:touch;
 }
 
+.wx-time{
+  text-align:center;
+  font-size:11px;
+  color:#9aa0a6;
+  line-height:1.2;
+  margin:2px 0 -4px;
+}
+
 .wx-msg-row{
   display:flex;
   align-items:flex-start;
@@ -204,7 +212,7 @@
   position:relative;
   max-width:var(--wx-bubble-max, 240px);
   padding:9px 12px;
-  border-radius:6px;
+  border-radius:var(--wx-bubble-radius, 6px);
   font-size:var(--wx-bubble-font, 15px);
   line-height:1.45;
   color:#111827;
